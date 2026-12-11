@@ -65,22 +65,12 @@ export default function setup(pocket) {
                 });
             }
 
+            // Already live: one persistent listener writes to it. Only the first attach syncs.
+            if (entry.synced) {
+                return;
+            }
+
             const { term } = entry;
-
-            // Events may arrive before the snapshot: keep them, then drop what the snapshot covers.
-            const stop = pocket.on("out", ({ id: eventId, data, sent }) => {
-                const target = terms.current.get(eventId);
-
-                if (target === undefined) {
-                    return;
-                }
-
-                if (target.synced) {
-                    target.term.write(data);
-                } else if (eventId === id) {
-                    target.buffered.push({ data, sent });
-                }
-            });
 
             try {
                 const snap = await pocket.api(`terms/${id}`);
@@ -102,8 +92,6 @@ export default function setup(pocket) {
             } catch (failure) {
                 setError(failure.message);
             } finally {
-                stop();
-
                 requestAnimationFrame(() => {
                     try {
                         fitAddonOf(id)?.fit();
@@ -184,6 +172,25 @@ export default function setup(pocket) {
             return () => {
                 live = false;
             };
+        }, []);
+
+        // One persistent listener for all output. Events for a tab that has not synced yet wait in its
+        // buffer; the snapshot then drops what it already covers. Events for unknown tabs go nowhere:
+        // attaching that tab fetches its tail from the server.
+        useEffect(() => {
+            return pocket.on("out", ({ id, data, sent }) => {
+                const entry = terms.current.get(id);
+
+                if (entry === undefined) {
+                    return;
+                }
+
+                if (entry.synced) {
+                    entry.term.write(data);
+                } else {
+                    entry.buffered.push({ data, sent });
+                }
+            });
         }, []);
 
         // Shells that exit say so.
@@ -288,12 +295,9 @@ export default function setup(pocket) {
                     }
                 }}
             />
-            <div class="muted small pmt-foot">
-                ${activeTab !== undefined && activeTab.exited !== null
-                    ? `Shell exited with code ${activeTab.exited}. `
-                    : ""}
-                Shells live in the server until you close them or it restarts.
-            </div>
+            ${activeTab !== undefined && activeTab.exited !== null
+                ? html`<div class="muted small">Shell exited with code ${activeTab.exited}.</div>`
+                : ""}
         </div>`;
     }
 
