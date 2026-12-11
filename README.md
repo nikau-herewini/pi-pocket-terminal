@@ -1,17 +1,17 @@
 # pi-pocket-terminal
 
-A [Pi Pocket](https://github.com/nikau-herewini) extension: a terminal in the web UI. Shells run in tabs
+A [Pi Pocket](https://github.com/nikau-herewini) extension: a terminal in the web UI. The shell runs
 inside the Pi Pocket server, with a real PTY, so `vim`, `top`, and colors work.
 
 ## What it does
 
-- A **Terminal** page on the rail, with one tab per shell.
-- Shells are persistent PTYs in the server: closing or reloading the page keeps them; a server restart
-  starts fresh.
+- A **Terminal** page on the rail, with one persistent shell.
+- The shell is a PTY in the server: closing or reloading the page keeps it; a server restart starts
+  fresh. When it exits, the page offers Restart.
 - Output streams to the browser as events; a page that opens later resyncs from the server's tail.
 - **Owner only**: the routes and the page belong to the deployment owner, by the extension API's default.
-- V1 scope is the terminal itself: tabs, PTY, and streaming. No settings sheet, file transfer,
-  snippets, or on-screen key row yet.
+- V1 scope is the terminal itself: one shell, PTY, and streaming. No tabs, settings sheet, file
+  transfer, snippets, or on-screen key row yet.
 
 ## Layout
 
@@ -49,8 +49,8 @@ Only the owner can turn a drop-in on, and only the owner sees the page.
 
 - `node scripts/vendor-deps.mjs` re-downloads and re-bundles the pinned dependencies. It needs npm and
   network access once; the result is committed.
-- Editing a module file reloads it about 300 ms after you save. A reload kills the running shells,
-  because they live in the server process.
+- Editing a module file reloads it about 300 ms after you save. A reload kills the running shell,
+  because it lives in the server process.
 
 ## Gallery publishing
 

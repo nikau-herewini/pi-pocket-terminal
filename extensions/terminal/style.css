@@ -8,53 +8,6 @@
     gap: 6px;
 }
 
-.pmt-tabs {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    overflow-x: auto;
-    flex: none;
-}
-
-.pmt-tab {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 8px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    cursor: pointer;
-    white-space: nowrap;
-    color: var(--muted);
-}
-
-.pmt-tab.on {
-    color: var(--text);
-    border-color: var(--accent);
-}
-
-.pmt-tab-name {
-    font-size: 13px;
-    max-width: 180px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.pmt-tab-close {
-    border: none;
-    background: none;
-    color: var(--muted);
-    cursor: pointer;
-    font-size: 12px;
-    padding: 0 2px;
-}
-
-.pmt-new {
-    flex: none;
-    padding: 3px 10px;
-    font-size: 13px;
-}
-
 .pmt-body {
     position: relative;
     flex: 1 1 auto;
@@ -71,9 +24,11 @@
     padding: 4px;
 }
 
-.pmt-holder.hidden {
-    visibility: hidden;
-    pointer-events: none;
+.pmt-exit {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
 }
 
 /* xterm fills its holder. */

@@ -1,6 +1,5 @@
-// Terminal's browser module: a rail button and a page with the shells `terminal.ts` runs. Each tab is a
-// persistent PTY on the server; output streams in as events, keys go out as route calls. The app loads this
-// module and calls its default export with `pocket`, the app's API for extensions.
+// Terminal's browser module: a rail button and a page with the shell `terminal.ts` runs. The app loads
+// this module and calls its default export with `pocket`, the app's API for extensions.
 
 export const pocketApi = 1;
 
@@ -15,31 +14,30 @@ export default function setup(pocket) {
     pocket.style("xterm.css");
     pocket.style("style.css");
 
-    /** Sends keys to one terminal, ignoring failures: the tab shows the shell state anyway. */
-    const send = (id, data) => {
-        pocket.api(`terms/${id}/input`, { data }).catch(() => {});
-    };
-
-    /** The page: a tab bar, one xterm for the active tab, and a key row for touch screens. */
+    /** The page: one xterm for the shell, and a Restart button once the shell exits. */
     function TerminalPage() {
-        const [tabs, setTabs] = useState(null); // [{ id, title, exited }]
-        const [active, setActive] = useState(null);
+        const [phase, setPhase] = useState("boot"); // boot | live | error
         const [error, setError] = useState(null);
-        const holders = useRef(new Map()); // tab id -> the div that holds its xterm
-        const terms = useRef(new Map()); // tab id -> { term, fit, buffered: [{ data, sent }], synced }
-        const fitAddonOf = (id) => terms.current.get(id)?.fit;
+        const [exited, setExited] = useState(null);
+        const holder = useRef(null);
+        const entry = useRef(null); // { term, fit, buffered, synced }
 
-        /** Opens one xterm in its holder, attaches it to the server terminal, and resyncs. */
-        const attach = async (id) => {
-            const holder = holders.current.get(id);
+        /** Sends keys to the shell, ignoring failures: the page shows the shell state anyway. */
+        const send = (data) => {
+            pocket.api("input", { data }).catch(() => {});
+        };
 
-            if (holder === null || holder === undefined) {
+        /** Puts an xterm in its holder and resyncs it with the shell's recent output. */
+        const attach = async () => {
+            const el = holder.current;
+
+            if (el === null) {
                 return;
             }
 
-            let entry = terms.current.get(id);
+            let e = entry.current;
 
-            if (entry === undefined) {
+            if (e === null) {
                 const term = new Terminal({
                     fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
                     fontSize: 13,
@@ -55,86 +53,59 @@ export default function setup(pocket) {
                 });
                 const fit = new FitAddon();
                 term.loadAddon(fit);
-                term.open(holder);
-                entry = { term, fit, buffered: [], synced: false };
-                terms.current.set(id, entry);
+                term.open(el);
+                e = { term, fit, buffered: [], synced: false };
+                entry.current = e;
 
-                term.onData((data) => send(id, data));
+                term.onData(send);
                 term.onResize(({ cols, rows }) => {
-                    pocket.api(`terms/${id}/resize`, { cols, rows }).catch(() => {});
+                    pocket.api("resize", { cols, rows }).catch(() => {});
                 });
             }
 
-            // Already live: one persistent listener writes to it. Only the first attach syncs.
-            if (entry.synced) {
-                return;
-            }
-
-            const { term } = entry;
-
             try {
-                const snap = await pocket.api(`terms/${id}`);
-                term.reset();
-                term.write(snap.data);
+                const snap = await pocket.api("snapshot");
+                e.term.reset();
+                e.term.write(snap.data);
 
-                for (const event of entry.buffered) {
+                // Events that arrived while the snapshot was in flight: keep what it does not cover.
+                for (const event of e.buffered) {
                     if (event.sent > snap.sent) {
-                        term.write(event.data);
+                        e.term.write(event.data);
                     }
                 }
 
-                entry.buffered = [];
-                entry.synced = true;
-
-                if (snap.exited !== null) {
-                    setTabs((now) => (now ?? []).map((tab) => (tab.id === id ? { ...tab, exited: snap.exited } : tab)));
-                }
+                e.buffered = [];
+                e.synced = true;
+                setExited(snap.exited);
             } catch (failure) {
                 setError(failure.message);
-            } finally {
-                requestAnimationFrame(() => {
-                    try {
-                        fitAddonOf(id)?.fit();
-                    } catch {
-                        // The holder may have no size yet.
-                    }
-                });
-            }
-        };
-
-        const addTab = async () => {
-            try {
-                const created = await pocket.api("terms", { cols: 80, rows: 24 });
-                setTabs((now) => [...(now ?? []), { id: created.id, title: `Shell ${(now?.length ?? 0) + 1}`, exited: null }]);
-                setActive(created.id);
-            } catch (failure) {
-                setError(failure.message);
-            }
-        };
-
-        const closeTab = async (id) => {
-            try {
-                await pocket.api(`terms/${id}/kill`, {}, { method: "POST" });
-            } catch {
-                // Already gone.
+                setPhase("error");
             }
 
-            terms.current.get(id)?.term.dispose();
-            terms.current.delete(id);
-            holders.current.delete(id);
-
-            setTabs((now) => {
-                const next = (now ?? []).filter((tab) => tab.id !== id);
-
-                if (active === id) {
-                    setActive(next.length > 0 ? next[next.length - 1].id : null);
+            requestAnimationFrame(() => {
+                try {
+                    e.fit.fit();
+                } catch {
+                    // The holder may have no size yet.
                 }
-
-                return next;
             });
         };
 
-        // First paint: take the shells that already exist, or start one.
+        const startShell = async () => {
+            try {
+                await pocket.api("start", { cols: 80, rows: 24 });
+                setError(null);
+                setExited(null);
+                setPhase("live");
+                await attach();
+            } catch (failure) {
+                setError(failure.message);
+                setPhase("error");
+            }
+        };
+
+        // First paint: attach to the shell that already runs, or start one.
         useEffect(() => {
             let live = true;
 
@@ -146,25 +117,20 @@ export default function setup(pocket) {
                         throw new Error(health.error ?? "The terminal is not ready");
                     }
 
-                    const list = await pocket.api("terms");
-
                     if (!live) {
                         return;
                     }
 
-                    const found = list.terms.map((term, index) => ({ id: term.id, title: `Shell ${index + 1}`, exited: term.exited }));
-
-                    if (found.length === 0) {
-                        await addTab();
+                    if (health.running) {
+                        setPhase("live");
+                        await attach();
                     } else {
-                        setTabs(found);
-                        setActive(found[found.length - 1].id);
+                        await startShell();
                     }
-
-                    setError(null);
                 } catch (failure) {
                     if (live) {
                         setError(failure.message);
+                        setPhase("error");
                     }
                 }
             })();
@@ -174,51 +140,47 @@ export default function setup(pocket) {
             };
         }, []);
 
-        // One persistent listener for all output. Events for a tab that has not synced yet wait in its
-        // buffer; the snapshot then drops what it already covers. Events for unknown tabs go nowhere:
-        // attaching that tab fetches its tail from the server.
+        // One persistent listener for all output. Events that arrive before the first snapshot wait in
+        // the buffer; the snapshot then drops what it already covers.
         useEffect(() => {
-            return pocket.on("out", ({ id, data, sent }) => {
-                const entry = terms.current.get(id);
+            return pocket.on("out", ({ data, sent }) => {
+                const e = entry.current;
 
-                if (entry === undefined) {
+                if (e === null) {
                     return;
                 }
 
-                if (entry.synced) {
-                    entry.term.write(data);
+                if (e.synced) {
+                    e.term.write(data);
                 } else {
-                    entry.buffered.push({ data, sent });
+                    e.buffered.push({ data, sent });
                 }
             });
         }, []);
 
-        // Shells that exit say so.
+        // The shell says when it exits.
         useEffect(() => {
-            return pocket.on("exit", ({ id, exitCode }) => {
-                setTabs((now) => (now ?? []).map((tab) => (tab.id === id ? { ...tab, exited: exitCode } : tab)));
-            });
+            return pocket.on("exit", ({ exitCode }) => setExited(exitCode));
         }, []);
 
-        // Keep the active terminal the size of its holder.
+        // Keep the terminal the size of its holder.
         useEffect(() => {
-            if (active === null) {
+            if (phase !== "live") {
                 return;
             }
 
             const fit = () => {
                 try {
-                    fitAddonOf(active)?.fit();
+                    entry.current?.fit.fit();
                 } catch {
                     // Ignore: the holder may be hidden.
                 }
             };
 
             const observer = new ResizeObserver(fit);
-            const holder = holders.current.get(active);
 
-            if (holder !== undefined) {
-                observer.observe(holder);
+            if (holder.current !== null) {
+                observer.observe(holder.current);
             }
 
             window.addEventListener("resize", fit);
@@ -228,73 +190,36 @@ export default function setup(pocket) {
                 observer.disconnect();
                 window.removeEventListener("resize", fit);
             };
-        }, [active, tabs]);
+        }, [phase]);
 
-        // Attach the xterm when its holder appears, and when the active tab changes.
-        useEffect(() => {
-            if (active !== null) {
-                void attach(active);
-            }
-        }, [active, tabs]);
-
-        if (error !== null) {
+        if (phase === "error") {
             return html`<div class="error-box">${error}</div>
-                <button class="button" onClick=${() => window.location.reload()}>Reload</button>`;
+                <button class="button" onClick=${startShell}>Try again</button>`;
         }
 
-        if (tabs === null) {
+        if (phase === "boot") {
             return html`<${pocket.Loader} label="Starting the terminal" />`;
         }
 
-        const activeTab = tabs.find((tab) => tab.id === active);
-
         return html`<div class="pmt-page">
-            <div class="pmt-tabs">
-                ${tabs.map(
-                    (tab) => html`<div
-                        class=${`pmt-tab${tab.id === active ? " on" : ""}`}
-                        onClick=${() => setActive(tab.id)}
-                        key=${tab.id}
-                    >
-                        <span class="pmt-tab-name">${tab.title}${tab.exited !== null ? ` (exited ${tab.exited})` : ""}</span>
-                        <button
-                            class="pmt-tab-close"
-                            title="Close"
-                            onClick=${(event) => {
-                                event.stopPropagation();
-                                closeTab(tab.id);
-                            }}
-                        >
-                            x
-                        </button>
-                    </div>`,
-                )}
-                <button class="button pmt-new" onClick=${addTab}>
-                    + New
-                </button>
-            </div>
             <div class="pmt-body">
-                ${tabs.map(
-                    (tab) => html`<div
-                        class=${`pmt-holder${tab.id === active ? "" : " hidden"}`}
-                        ref=${(node) => {
-                            if (node !== null) {
-                                holders.current.set(tab.id, node);
-                            } else {
-                                holders.current.delete(tab.id);
-                            }
-                        }}
-                        key=${tab.id}
-                    />`,
-                )}
+                <div
+                    class="pmt-holder"
+                    ref=${(node) => {
+                        holder.current = node;
+                    }}
+                />
             </div>
-            ${activeTab !== undefined && activeTab.exited !== null
-                ? html`<div class="muted small">Shell exited with code ${activeTab.exited}.</div>`
+            ${exited !== null
+                ? html`<div class="pmt-exit">
+                      <span class="muted small">Shell exited with code ${exited}.</span>
+                      <button class="button" onClick=${startShell}>Restart</button>
+                  </div>`
                 : ""}
         </div>`;
     }
 
     pocket.page({ id: "terminal", title: "Terminal", component: TerminalPage, escape: false });
     pocket.rail({ id: "terminal", title: "Terminal", iconPath: TERMINAL_ICON, page: "terminal" });
-    pocket.launcher({ id: "terminal", label: "Terminal", detail: "shells in the server", iconPath: TERMINAL_ICON, page: "terminal" });
+    pocket.launcher({ id: "terminal", label: "Terminal", detail: "shell in the server", iconPath: TERMINAL_ICON, page: "terminal" });
 }
