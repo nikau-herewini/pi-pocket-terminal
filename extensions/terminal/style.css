@@ -1,0 +1,114 @@
+/* Terminal's own styles. The app's tokens keep it in step with the theme. */
+
+.pmt-page {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    gap: 6px;
+}
+
+.pmt-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    flex: none;
+}
+
+.pmt-tab {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    color: var(--muted);
+}
+
+.pmt-tab.on {
+    color: var(--text);
+    border-color: var(--accent);
+}
+
+.pmt-tab-name {
+    font-size: 13px;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pmt-tab-close {
+    border: none;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 12px;
+    padding: 0 2px;
+}
+
+.pmt-new {
+    flex: none;
+    padding: 3px 10px;
+    font-size: 13px;
+}
+
+.pmt-body {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    background: #101014;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.pmt-holder {
+    position: absolute;
+    inset: 0;
+    padding: 4px;
+}
+
+.pmt-holder.hidden {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.pmt-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    flex: none;
+}
+
+.pmt-key {
+    min-width: 40px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--card);
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.pmt-key.on {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.pmt-ctrl-hint {
+    align-self: center;
+}
+
+.pmt-foot {
+    flex: none;
+}
+
+/* xterm fills its holder. */
+.pmt-holder .xterm {
+    height: 100%;
+}
