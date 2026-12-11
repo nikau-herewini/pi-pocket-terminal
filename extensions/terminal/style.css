@@ -76,34 +76,6 @@
     pointer-events: none;
 }
 
-.pmt-keys {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    flex: none;
-}
-
-.pmt-key {
-    min-width: 40px;
-    padding: 8px 10px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--card);
-    color: var(--text);
-    font-size: 14px;
-    cursor: pointer;
-    touch-action: manipulation;
-}
-
-.pmt-key.on {
-    border-color: var(--accent);
-    color: var(--accent);
-}
-
-.pmt-ctrl-hint {
-    align-self: center;
-}
-
 /* xterm fills its holder. */
 .pmt-holder .xterm {
     height: 100%;

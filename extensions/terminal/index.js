@@ -288,44 +288,9 @@ export default function setup(pocket) {
                     />`,
                 )}
             </div>
-            <${KeyRow}
-                send=${(data) => {
-                    if (active !== null) {
-                        send(active, data);
-                    }
-                }}
-            />
             ${activeTab !== undefined && activeTab.exited !== null
                 ? html`<div class="muted small">Shell exited with code ${activeTab.exited}.</div>`
                 : ""}
-        </div>`;
-    }
-
-    /** Ctrl, Esc, Tab, arrows, and friends: keys a phone keyboard does not have. */
-    function KeyRow({ send }) {
-        const [ctrl, setCtrl] = useState(false);
-
-        const press = (seq, ctrlSeq) => {
-            send(ctrl ? (ctrlSeq ?? seq) : seq);
-            setCtrl(false);
-        };
-
-        const key = (label, seq, ctrlSeq, title) => html`<button class="pmt-key" title=${title ?? label} onClick=${() => press(seq, ctrlSeq)}>
-            ${label}
-        </button>`;
-
-        return html`<div class="pmt-keys">
-            <button class=${`pmt-key${ctrl ? " on" : ""}`} onClick=${() => setCtrl(!ctrl)}>
-                Ctrl
-            </button>
-            ${key("Esc", "\x1b")} ${key("Tab", "\t")} ${key("/", "/")} ${key("-", "-")} ${key("|", "|")} ${key("~", "~")}
-            ${key("\u2190", "\x1b[D", "\x1b[1;5D")} ${key("\u2191", "\x1b[A", "\x1b[1;5A")} ${key("\u2193", "\x1b[B", "\x1b[1;5B")}
-            ${key("\u2192", "\x1b[C", "\x1b[1;5C")}
-            ${key("\u23ce", "\r", undefined, "Enter")} ${key("C-c", "\x03", undefined, "Interrupt")}
-            ${key("C-d", "\x04", undefined, "EOF")} ${key("C-z", "\x1a", undefined, "Suspend")}
-            ${ctrl
-                ? html`<span class="muted small pmt-ctrl-hint">next key gets Ctrl</span>`
-                : html`<span class="pmt-ctrl-hint"></span>`}
         </div>`;
     }
 

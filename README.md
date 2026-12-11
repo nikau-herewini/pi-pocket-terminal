@@ -1,8 +1,7 @@
 # pi-pocket-terminal
 
 A [Pi Pocket](https://github.com/nikau-herewini) extension: a terminal in the web UI. Shells run in tabs
-inside the Pi Pocket server, with a real PTY, so `vim`, `top`, and colors work. Built for phones and
-desktops: a compact key row (Ctrl, Esc, Tab, arrows) appears for touch screens.
+inside the Pi Pocket server, with a real PTY, so `vim`, `top`, and colors work.
 
 ## What it does
 
@@ -11,8 +10,8 @@ desktops: a compact key row (Ctrl, Esc, Tab, arrows) appears for touch screens.
   starts fresh.
 - Output streams to the browser as events; a page that opens later resyncs from the server's tail.
 - **Owner only**: the routes and the page belong to the deployment owner, by the extension API's default.
-- V1 scope is the terminal itself: tabs, PTY, streaming, and the mobile key row. No settings sheet,
-  file transfer, or snippets yet.
+- V1 scope is the terminal itself: tabs, PTY, and streaming. No settings sheet, file transfer,
+  snippets, or on-screen key row yet.
 
 ## Layout
 
