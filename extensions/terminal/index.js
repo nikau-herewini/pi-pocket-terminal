@@ -192,6 +192,13 @@ export default function setup(pocket) {
             };
         }, [phase]);
 
+        // Attach once the holder is on screen: startShell may have run before this phase rendered.
+        useEffect(() => {
+            if (phase === "live") {
+                void attach();
+            }
+        }, [phase]);
+
         if (phase === "error") {
             return html`<div class="error-box">${error}</div>
                 <button class="button" onClick=${startShell}>Try again</button>`;
