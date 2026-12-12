@@ -64,7 +64,7 @@ export default function createTerminal(_host: unknown, web: Web) {
 
     if (pty === null) {
         web.route("GET", "health", () => ({ ok: false, error: "node-pty vendor missing", host: hostname() }));
-        web.client("terminal");
+        web.client("terminal-browser");
 
         return;
     }
@@ -216,7 +216,7 @@ export default function createTerminal(_host: unknown, web: Web) {
         return {};
     });
 
-    web.client("terminal");
+    web.client("terminal-browser");
 
     // A version that is replaced or turned off leaves no shell and no timer behind.
     web.onDispose(() => stop());

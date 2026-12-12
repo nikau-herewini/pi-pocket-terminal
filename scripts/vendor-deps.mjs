@@ -7,8 +7,8 @@
  * the pin below, and unpacks it into the drop-in folder layout:
  *
  *   extensions/terminal-pty/    @lydell/node-pty-linux-x64 (CJS lib + prebuilt pty.node)
- *   extensions/terminal/xterm.mjs     an esbuild ESM bundle of @xterm/xterm + @xterm/addon-fit
- *   extensions/terminal/xterm.css     the xterm stylesheet
+ *   extensions/terminal-browser/xterm.mjs     an esbuild ESM bundle of @xterm/xterm + @xterm/addon-fit
+ *   extensions/terminal-browser/xterm.css     the xterm stylesheet
  *
  * Commit the result: the gallery pins files by commit, so nothing is fetched at run time.
  */
@@ -99,14 +99,14 @@ async function main() {
                 "--format=esm",
                 "--minify",
                 "--legal-comments=none",
-                `--outfile=${join(EXT, "terminal", "xterm.mjs")}`,
+                `--outfile=${join(EXT, "terminal-browser", "xterm.mjs")}`,
             ],
             { cwd: scratch, stdio: "inherit" },
         );
 
         const css = readFileSync(join(scratch, "node_modules/@xterm/xterm/css/xterm.css"), "utf8");
-        writeFileSync(join(EXT, "terminal", "xterm.css"), `/* Vendored from @xterm/xterm@${PINS.xterm.version}, css/xterm.css. */\n${css}`);
-        console.log("bundled @xterm/xterm + @xterm/addon-fit -> extensions/terminal/xterm.mjs, xterm.css");
+        writeFileSync(join(EXT, "terminal-browser", "xterm.css"), `/* Vendored from @xterm/xterm@${PINS.xterm.version}, css/xterm.css. */\n${css}`);
+        console.log("bundled @xterm/xterm + @xterm/addon-fit -> extensions/terminal-browser/xterm.mjs, xterm.css");
     } finally {
         rmSync(scratch, { recursive: true, force: true });
     }

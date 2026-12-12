@@ -18,7 +18,7 @@ inside the Pi Pocket server, with a real PTY, so `vim`, `top`, and colors work.
 ```
 extensions/
   terminal.ts          the server module (drop-in)
-  terminal/            the browser module: index.js, style.css, vendored xterm
+  terminal-browser/    the browser module: index.js, style.css, vendored xterm
   terminal-pty/        vendored @lydell/node-pty-linux-x64 (CJS lib + prebuilt pty.node)
 scripts/
   vendor-deps.mjs      re-vendors the dependencies, pinned by version and SHA-256
@@ -38,8 +38,9 @@ vendor is missing.
 
 ## Install (drop-in)
 
-1. Copy `extensions/terminal.ts`, `extensions/terminal/`, and `extensions/terminal-pty/` into your
-   Pi Pocket drop-in folder (`~/.pi-pocket/extensions/`, or `extensions/` in `PI_POCKET_DIR`).
+1. Copy the contents of the repository's `extensions/` folder (`terminal.ts`,
+   `terminal-browser/`, and `terminal-pty/`) into your Pi Pocket drop-in folder
+   (`~/.pi-pocket/extensions/`, or `extensions/` in `PI_POCKET_DIR`).
 2. In Pi Pocket, open Menu -> Extensions, find **Terminal**, and turn it on.
 3. Open the **Terminal** button on the rail.
 
